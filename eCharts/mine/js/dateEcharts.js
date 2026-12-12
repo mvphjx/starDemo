@@ -48,7 +48,7 @@ function dateEcharts() {
         visualMap: {
             min: 0,
             max: 4,
-            left: 765,
+            left: 1030,
             top: 'center',
             calculable: true,
             orient: 'vertical'
@@ -89,6 +89,15 @@ function dateEcharts() {
                 dayLabel: {
                     margin: 5
                 }
+            },
+            {
+                left: 825,
+                cellSize: [20, 20],
+                orient: 'vertical',
+                range: '2027',
+                dayLabel: {
+                    margin: 5
+                }
             }
         ],
         series: [
@@ -116,10 +125,17 @@ function dateEcharts() {
                 calendarIndex: 3,
                 data: getVirtualData('2026')
             },
+            {
+                type: 'heatmap',
+                coordinateSystem: 'calendar',
+                calendarIndex: 4,
+                data: getVirtualData('2027')
+            },
             createScatterSeries(0, lunarData),
             createScatterSeries(1, lunarData),
             createScatterSeries(2, lunarData),
-            createScatterSeries(3, lunarData)
+            createScatterSeries(3, lunarData),
+            createScatterSeries(4, lunarData)
         ]
     };
     // 使用刚指定的配置项和数据显示图表。

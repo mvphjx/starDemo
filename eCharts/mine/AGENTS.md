@@ -10,16 +10,16 @@
 - `js/monitoring.js`：基于统计数据做预警（当前 / 30 天 / 90 天 / 同比）。
 - `js/*Echarts.js`：分别绘制月、日、小时图表。
 - `data.txt`：**当前年度**的记录文件，日常新增记录都写到这里。
-- `data20XX.txt`：按年份归档的历史记录（`data2023.txt`、`data2024.txt`、`data2025.txt`、`data2026.txt`）。
+- `data20XX.txt`：按年份归档的历史记录（`data2023.txt`、`data2024.txt`、`data2025.txt`、`data2026.txt`、`data2027.txt`）。
 - `life/`、`work/`：其它相关资源。
 
 `js/init.js` 中实际加载的文件列表：
 
 ```js
-var fileUrls = ['data.txt', 'data2023.txt', 'data2024.txt', 'data2025.txt', 'data2026.txt'];
+var fileUrls = ['data.txt', 'data2023.txt', 'data2024.txt', 'data2025.txt', 'data2026.txt', 'data2027.txt'];
 ```
 
-> 注意：`data.txt` 保存当年的记录；`data2026.txt` 目前为空占位，用于后续归档。
+> 注意：`data.txt` 保存当年的记录；`data2026.txt`、`data2027.txt` 目前为空占位，用于后续归档。
 
 ## 每条记录的格式
 
@@ -62,7 +62,8 @@ git push
 
 1. 新建 `data<新年份>.txt`（可为空文件占位）。
 2. 在 `js/init.js` 的 `fileUrls` 数组中登记该文件。
-3. `data.txt` 继续承载当前年度，或按既有习惯把上一年度内容归档到 `data20XX.txt`。
+3. 在 `js/dateEcharts.js` 的 `calendar` 数组里加一个 `range: '<新年份>'` 的日历（`left` 依次加 200），并在 `series` 里补上对应的 `heatmap`（`getVirtualData('<新年份>')`）和 `createScatterSeries(<新索引>, lunarData)`；`visualMap` 的 `left` 也要右移，避免压住新日历。
+4. `data.txt` 继续承载当前年度，或按既有习惯把上一年度内容归档到 `data20XX.txt`。
 
 ## 快速校验命令（PowerShell）
 

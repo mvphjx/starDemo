@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>微信步数统计</title>
+    <script src="../eCharts/mine/js/echarts.min.js"></script>
+    <style>
+        :root {
+            --green: #07c160;
+            --blue: #3b82f6;
+            --bg: #f5f6f8;
+            --card: #ffffff;
+            --text: #1f2329;
+            --muted: #8a9099;
+            --line: #e6e8eb;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 24px 16px 40px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        .wrap { max-width: 1080px; margin: 0 auto; }
+
+        h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
+
+        .sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+
+        .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+        .tabs button {
+            padding: 7px 16px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--card);
+            color: var(--text);
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .tabs button[aria-pressed="true"] {
+            border-color: var(--green);
+            background: var(--green);
+            color: #fff;
+        }
+
+        .card {
+            padding: 12px 12px 4px;
+            border-radius: 12px;
+            background: var(--card);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+        }
+
+        #chart { width: 100%; height: 62vh; min-height: 360px; }
+
+        .note { margin: 12px 2px 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <h1>微信步数统计</h1>
+    <p class="sub">每日步数取当天 24 点的最终读数</p>
+
+    <div class="tabs" id="tabs"></div>
+
+    <div class="card">
+        <div id="chart"></div>
+    </div>
+
+    <p class="note" id="note"></p>
+</div>
+
+<script src="data.js"></script>
+<script>
+    (function () {
+        var COLORS = ['#07c160', '#3b82f6'];
+        var WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        var users = (window.STEPS_DATA && window.STEPS_DATA.users) || [];
+        var current = 'all';
+        var chart = echarts.init(document.getElementById('chart'));
+
+        var tabs = document.getElementById('tabs');
+        [{key: 'all', label: '全部'}].concat(users.map(function (u) {
+            return {key: u.name, label: u.name};
+        })).forEach(function (t) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = t.label;
+            btn.dataset.key = t.key;
+            btn.addEventListener('click', function () {
+                current = t.key;
+                render();
+            });
+            tabs.appendChild(btn);
+        });
+
+        function visible() {
+            return current === 'all' ? users : users.filter(function (u) {
+                return u.name === current;
+            });
+        }
+
+        function pad(n) {
+            return n < 10 ? '0' + n : '' + n;
+        }
+
+        function formatDate(v) {
+            if (typeof v === 'string') {
+                return v;
+            }
+            var d = new Date(v);
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        }
+
+        function weekday(v) {
+            var d = typeof v === 'string' ? new Date(v) : new Date(v);
+            return WEEKDAYS[d.getDay()];
+        }
+
+        function render() {
+            var list = visible();
+            Array.prototype.forEach.call(tabs.children, function (btn) {
+                btn.setAttribute('aria-pressed', btn.dataset.key === current ? 'true' : 'false');
+            });
+
+            chart.setOption({
+                color: COLORS,
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function (params) {
+                        var lines = params.map(function (p) {
+                            return p.marker + p.seriesName + '：<b>' + p.value[1] + '</b> 步';
+                        });
+                        var v = params[0].value[0];
+                        return formatDate(v) + ' ' + weekday(v) + '<br>' + lines.join('<br>');
+                    }
+                },
+                legend: {top: 0, right: 0, icon: 'roundRect'},
+                grid: {top: 36, left: 8, right: 12, bottom: 8, containLabel: true},
+                xAxis: {
+                    type: 'time',
+                    axisLine: {lineStyle: {color: '#d0d3d8'}},
+                    axisLabel: {color: '#5f666e', formatter: '{yyyy}-{MM}'}
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '步数',
+                    min: 0,
+                    nameTextStyle: {color: '#8a9099'},
+                    axisLabel: {color: '#5f666e'},
+                    splitLine: {lineStyle: {color: '#eef0f2'}}
+                },
+                dataZoom: [
+                    {type: 'inside'},
+                    {type: 'slider', height: 22, bottom: 4, borderColor: 'transparent'}
+                ],
+                series: list.map(function (u, i) {
+                    var color = COLORS[users.indexOf(u)];
+                    return {
+                        name: u.name,
+                        type: 'line',
+                        showSymbol: false,
+                        lineStyle: {width: 2, color: color},
+                        itemStyle: {color: color},
+                        data: u.days,
+                        markLine: i === 0 ? {
+                            symbol: 'none',
+                            lineStyle: {color: '#f59e0b', type: 'dashed'},
+                            label: {formatter: '10000 步', color: '#b45309', position: 'insideEndTop'},
+                            data: [{yAxis: 10000}]
+                        } : undefined
+                    };
+                })
+            }, true);
+
+            document.getElementById('note').innerHTML = list.map(function (u) {
+                var first = u.days[0][0], last = u.days[u.days.length - 1][0];
+                return u.name + '：' + first + ' ~ ' + last + '，共 ' + u.days.length + ' 天';
+            }).join('<br>') + '<br>仅统计有当日 24 点最终读数的日期，缺失日期不连线补值；虚线为 10000 步参考线。';
+        }
+
+        window.addEventListener('resize', function () {
+            chart.resize();
+        });
+
+        render();
+    })();
+</script>
+</body>
+</html>

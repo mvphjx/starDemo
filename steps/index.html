@@ -82,7 +82,9 @@
         var COLORS = ['#07c160', '#3b82f6'];
         var WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
         var users = (window.STEPS_DATA && window.STEPS_DATA.users) || [];
-        var current = 'all';
+        var DEFAULT_USER = '木子婧';
+        var RECENT_MONTHS = 3;
+        var current = DEFAULT_USER;
         var chart = echarts.init(document.getElementById('chart'));
 
         var tabs = document.getElementById('tabs');
@@ -106,6 +108,19 @@
             });
         }
 
+        // 单人档缺省只看最近三个月；全部档两人的时间段不重叠，保持全量
+        function recentRange() {
+            var list = visible();
+            if (list.length !== 1) {
+                return null;
+            }
+            var parts = list[0].days[list[0].days.length - 1][0].split('-');
+            var end = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+            var start = new Date(end.getTime());
+            start.setMonth(start.getMonth() - RECENT_MONTHS);
+            return [start.getTime(), end.getTime()];
+        }
+
         function pad(n) {
             return n < 10 ? '0' + n : '' + n;
         }
@@ -125,6 +140,8 @@
 
         function render() {
             var list = visible();
+            var range = recentRange();
+            var zoomRange = range ? {startValue: range[0], endValue: range[1]} : {};
             Array.prototype.forEach.call(tabs.children, function (btn) {
                 btn.setAttribute('aria-pressed', btn.dataset.key === current ? 'true' : 'false');
             });
@@ -157,8 +174,13 @@
                     splitLine: {lineStyle: {color: '#eef0f2'}}
                 },
                 dataZoom: [
-                    {type: 'inside'},
-                    {type: 'slider', height: 22, bottom: 4, borderColor: 'transparent'}
+                    Object.assign({type: 'inside'}, zoomRange),
+                    Object.assign({
+                        type: 'slider',
+                        height: 22,
+                        bottom: 4,
+                        borderColor: 'transparent'
+                    }, zoomRange)
                 ],
                 series: list.map(function (u, i) {
                     var color = COLORS[users.indexOf(u)];
@@ -182,7 +204,8 @@
             document.getElementById('note').innerHTML = list.map(function (u) {
                 var first = u.days[0][0], last = u.days[u.days.length - 1][0];
                 return u.name + '：' + first + ' ~ ' + last + '，共 ' + u.days.length + ' 天';
-            }).join('<br>') + '<br>仅统计有当日 24 点最终读数的日期，缺失日期不连线补值；虚线为 10000 步参考线。';
+            }).join('<br>') + '<br>仅统计有当日 24 点最终读数的日期，缺失日期不连线补值；虚线为 10000 步参考线。'
+                + (range ? '<br>当前缺省展示最近三个月，拖动下方缩放条可查看全部。' : '');
         }
 
         window.addEventListener('resize', function () {

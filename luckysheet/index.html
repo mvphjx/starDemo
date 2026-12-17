@@ -106,8 +106,12 @@
         document.getElementById('output').textContent = JSON.stringify(range, null, 2)
     }
     document.getElementById('btn-add').onclick = () => {
-        luckysheet.addRow(2, 1)
-        luckysheet.setCellValue(2, 0, { v: '新增行' })
+        // luckysheet 没有 addRow；公开 API 是 insertRow(index, { number })
+        // 先取当前行数，再在末尾插入一行，实现「追加」
+        const row = luckysheet.getSheetData().length
+        luckysheet.insertRow(row, { number: 1 })
+        luckysheet.setCellValue(row, 0, { v: '新增行' })
+        document.getElementById('output').textContent = `已在第 ${row + 1} 行追加一行`
     }
     document.getElementById('output').textContent = '加载完成，点击表格单元格后读取选区。'
 </script>

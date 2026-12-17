@@ -235,6 +235,20 @@ function renderAll() {
 }
 
 function bootstrap() {
+    // 旧版脚本被浏览器缓存时容易出现 DOM 不匹配，给出明确提示而不是笼统的加载失败
+    var missing = ['kpis', 'alerts', 'sub', 'error', 'dailyChart', 'monthChart', 'hourChart']
+        .filter(function (id) {
+            return !document.getElementById(id);
+        });
+    if (missing.length) {
+        var box = document.getElementById('error');
+        if (box) {
+            box.style.display = 'block';
+            box.textContent = '页面脚本与页面结构不匹配（缺少 ' + missing.join('、')
+                + '），多为浏览器缓存了旧版脚本，请强制刷新（Ctrl+F5）后重试。';
+        }
+        return;
+    }
     initData(FILE_NAMES.map(function (name) {
         return DATA_BASE + name;
     })).then(function (arrays) {

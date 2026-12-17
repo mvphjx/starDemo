@@ -102,24 +102,6 @@
 
         .badge.warn { background: #fdecec; color: var(--red); }
 
-        .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-
-        .tabs button {
-            padding: 5px 14px;
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            background: var(--card);
-            color: var(--text);
-            font-size: 13px;
-            cursor: pointer;
-        }
-
-        .tabs button[aria-pressed="true"] {
-            border-color: var(--blue);
-            background: var(--blue);
-            color: #fff;
-        }
-
         .chart { width: 100%; height: 380px; }
 
         .hint { margin: 8px 2px 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
@@ -151,12 +133,9 @@
     </section>
 
     <section class="card">
-        <div class="card-head">
-            <h2>每日次数</h2>
-            <div class="tabs" id="rangeTabs"></div>
-        </div>
+        <div class="card-head"><h2>每日次数</h2></div>
         <div class="chart" id="dailyChart"></div>
-        <p class="hint">柱为每日次数（当天无记录记 0）；线为截至当天的近 30 / 90 天滚动日均（不足天数按实际天数计）；虚线为及格线 0.5 与优秀线 0.15。</p>
+        <p class="hint">按天统计（与 stat.html 一致）：每格为一天，颜色深浅为当天记录次数（0–4 次）；绿色数字为法定节假日与周末，红色数字为今天；悬停可查看当天明细。</p>
     </section>
 
     <section class="card">
@@ -169,12 +148,6 @@
         <div class="card-head"><h2>小时分布</h2></div>
         <div class="chart" id="hourChart"></div>
         <p class="hint">按记录的小时统计；整点 0 时 0 分 0 秒的记录不计入（原页面口径）。</p>
-    </section>
-
-    <section class="card">
-        <div class="card-head"><h2>日历热力图</h2></div>
-        <div class="chart" id="calendarChart"></div>
-        <p class="hint">绿色数字为法定节假日与周末，红色数字为今天。</p>
     </section>
 </div>
 

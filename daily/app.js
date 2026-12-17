@@ -1,20 +1,13 @@
 var DATA_BASE = '../eCharts/mine/';
 var FILE_NAMES = ['data.txt', 'data2023.txt', 'data2024.txt', 'data2025.txt', 'data2026.txt', 'data2027.txt'];
 var YEARS = ['2023', '2024', '2025', '2026', '2027'];
-var RANGES = [
-    {days: 30, label: '近 30 天'},
-    {days: 90, label: '近 90 天'},
-    {days: 365, label: '近 365 天'},
-    {days: 0, label: '全部'}
-];
 
 var datetimeArray = [];
 var hourlyData = {};
 var monthlyData = {};
 var daylyData = {};
+var dayDetails = {};
 
-var dailySeries = [];
-var rangeDays = 90;
 var charts = {};
 
 function pad2(n) {
@@ -38,34 +31,10 @@ function aggregate() {
             hourlyData[hour] = (hourlyData[hour] || 0) + 1;
         }
         daylyData[calendarKey] = (daylyData[calendarKey] || 0) + 1;
-    });
-}
-
-// 从首条记录到今天逐日铺开，无记录的日期记 0
-function buildDailySeries() {
-    var today = getTodayMont().startOf('day');
-    var last = datetimeArray[datetimeArray.length - 1].clone().startOf('day');
-    var end = last.isAfter(today) ? last : today;
-    var cursor = datetimeArray[0].clone().startOf('day');
-    var days = [];
-    while (!cursor.isAfter(end)) {
-        var key = cursor.format('YYYY-MM-DD');
-        days.push({date: key, count: daylyData[key] || 0});
-        cursor.add(1, 'days');
-    }
-    return days;
-}
-
-// 截至当天的近 size 天日均，不足 size 天按实际天数计
-function addRolling(days, size) {
-    var prefix = [0];
-    days.forEach(function (d, i) {
-        prefix.push(prefix[i] + d.count);
-    });
-    days.forEach(function (d, i) {
-        var start = Math.max(0, i + 1 - size);
-        var span = i + 1 - start;
-        d['avg' + size] = +((prefix[i + 1] - prefix[start]) / span).toFixed(3);
+        if (!dayDetails[calendarKey]) {
+            dayDetails[calendarKey] = [];
+        }
+        dayDetails[calendarKey].push(date.format('HH:mm:ss'));
     });
 }
 
@@ -143,83 +112,73 @@ function renderAlerts() {
     }).join('');
 }
 
-function renderRangeTabs() {
-    var tabs = document.getElementById('rangeTabs');
-    tabs.innerHTML = '';
-    RANGES.forEach(function (r) {
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = r.label;
-        btn.dataset.days = r.days;
-        btn.addEventListener('click', function () {
-            rangeDays = r.days;
-            renderRangeTabs();
-            renderDaily();
-        });
-        btn.setAttribute('aria-pressed', r.days === rangeDays ? 'true' : 'false');
-        tabs.appendChild(btn);
+// 按天统计日历图，参考 eCharts/mine/stat.html（dateEcharts.js）：heatmap 着色 + scatter 标注节假日与今天
+function renderCalendar() {
+    var el = document.getElementById('dailyChart');
+    var cell = Math.max(8, Math.min(20, Math.floor((el.clientWidth - 70) / 53)));
+    var rowHeight = cell * 7 + 56;
+    var todayYear = getTodayMont().format('YYYY');
+    var calendarYears = YEARS.filter(function (year) {
+        return year === todayYear || getVirtualData(year).length > 0;
     });
-}
+    el.style.height = (28 + calendarYears.length * rowHeight + 70) + 'px';
+    var chart = chartOf('dailyChart');
+    chart.resize();
 
-function renderDaily() {
-    var slice = rangeDays ? dailySeries.slice(-rangeDays) : dailySeries;
-    chartOf('dailyChart').setOption({
-        tooltip: {trigger: 'axis'},
-        legend: {top: 0},
-        grid: {top: 40, left: 8, right: 16, bottom: 8, containLabel: true},
-        xAxis: {
-            type: 'time',
-            axisLine: {lineStyle: {color: '#d0d3d8'}},
-            axisLabel: {color: '#5f666e', formatter: '{MM}-{dd}'}
-        },
-        yAxis: {
-            type: 'value',
-            name: '次数',
-            min: 0,
-            nameTextStyle: {color: '#8a9099'},
-            axisLabel: {color: '#5f666e'},
-            splitLine: {lineStyle: {color: '#eef0f2'}}
-        },
-        dataZoom: [{type: 'inside'}, {type: 'slider', height: 22, bottom: 4, borderColor: 'transparent'}],
-        series: [
-            {
-                name: '每日次数',
-                type: 'bar',
-                itemStyle: {color: '#3b82f6'},
-                data: slice.map(function (d) {
-                    return [d.date, d.count];
-                }),
-                markLine: {
-                    symbol: 'none',
-                    lineStyle: {type: 'dashed'},
-                    label: {position: 'insideEndTop'},
-                    data: [
-                        {yAxis: passingData, lineStyle: {color: '#f59e0b'}, label: {formatter: '及格线 ' + passingData}},
-                        {yAxis: targetData, lineStyle: {color: '#07c160'}, label: {formatter: '优秀线 ' + targetData}}
-                    ]
+    var series = [];
+    calendarYears.forEach(function (year, i) {
+        series.push({type: 'heatmap', coordinateSystem: 'calendar', calendarIndex: i, data: getVirtualData(year)});
+    });
+    calendarYears.forEach(function (year, i) {
+        var marks = createScatterSeries(i, lunarData);
+        marks.label.textBorderColor = '#ffffff';
+        marks.label.textBorderWidth = 2;
+        series.push(marks);
+    });
+
+    chart.setOption({
+        tooltip: {
+            position: 'top',
+            formatter: function (p) {
+                var date = p.data[0];
+                if (p.seriesType === 'scatter') {
+                    return date + '：' + p.data[1];
                 }
-            },
-            {
-                name: '近30天滚动日均',
-                type: 'line',
-                showSymbol: false,
-                lineStyle: {width: 2, color: '#f59e0b'},
-                itemStyle: {color: '#f59e0b'},
-                data: slice.map(function (d) {
-                    return [d.date, d.avg30];
-                })
-            },
-            {
-                name: '近90天滚动日均',
-                type: 'line',
-                showSymbol: false,
-                lineStyle: {width: 2, color: '#07c160'},
-                itemStyle: {color: '#07c160'},
-                data: slice.map(function (d) {
-                    return [d.date, d.avg90];
-                })
+                var times = dayDetails[date] || [];
+                var detail = times.slice(0, 12).join(' ');
+                if (times.length > 12) {
+                    detail += ' …共 ' + times.length + ' 条';
+                }
+                return date + '<br>次数：' + p.data[1] + (detail ? '<br>明细：' + detail : '');
             }
-        ]
+        },
+        visualMap: {
+            min: 0,
+            max: 4,
+            calculable: true,
+            orient: 'horizontal',
+            left: 'center',
+            bottom: 0,
+            itemWidth: 12,
+            itemHeight: 120,
+            text: ['多', '少'],
+            inRange: {color: ['#e8f8ef', '#b7ebcd', '#6fd39a', '#2fb56c', '#07a653']}
+        },
+        calendar: calendarYears.map(function (year, i) {
+            return {
+                top: 28 + i * rowHeight,
+                left: 48,
+                orient: 'horizontal',
+                cellSize: [cell, cell],
+                range: year,
+                yearLabel: {show: true, margin: 24, fontSize: 12, color: '#5f666e'},
+                monthLabel: {nameMap: 'cn', fontSize: 10, color: '#8a9099'},
+                dayLabel: {firstDay: 1, nameMap: 'cn', fontSize: 9, color: '#8a9099'},
+                itemStyle: {color: '#f7f8fa', borderWidth: 1, borderColor: '#ffffff'},
+                splitLine: {show: true, lineStyle: {color: '#e6e8eb', width: 1}}
+            };
+        }),
+        series: series
     }, true);
 }
 
@@ -265,75 +224,14 @@ function renderHour() {
     }, true);
 }
 
-function renderCalendar() {
-    var el = document.getElementById('calendarChart');
-    var cell = Math.max(8, Math.min(18, Math.floor((el.clientWidth - 70) / 53)));
-    var rowHeight = cell * 7 + 56;
-    el.style.height = (28 + YEARS.length * rowHeight + 70) + 'px';
-    var chart = chartOf('calendarChart');
-    chart.resize();
-
-    var series = [];
-    YEARS.forEach(function (year, i) {
-        series.push({type: 'heatmap', coordinateSystem: 'calendar', calendarIndex: i, data: getVirtualData(year)});
-    });
-    YEARS.forEach(function (year, i) {
-        series.push(createScatterSeries(i, lunarData));
-    });
-
-    chart.setOption({
-        tooltip: {
-            position: 'top',
-            formatter: function (p) {
-                var date = p.data[0];
-                if (p.seriesType === 'scatter') {
-                    return date + '：' + p.data[1];
-                }
-                var detail = datetimeArray.filter(function (d) {
-                    return d.format('YYYY-MM-DD') === date;
-                }).slice(0, 8).map(function (d) {
-                    return d.format('HH:mm:ss');
-                }).join(' ');
-                return date + '<br>次数：' + p.data[1] + (detail ? '<br>明细：' + detail : '');
-            }
-        },
-        visualMap: {
-            min: 0,
-            max: 4,
-            calculable: true,
-            orient: 'horizontal',
-            left: 'center',
-            bottom: 0,
-            itemWidth: 12,
-            itemHeight: 120
-        },
-        calendar: YEARS.map(function (year, i) {
-            return {
-                top: 28 + i * rowHeight,
-                left: 48,
-                orient: 'horizontal',
-                cellSize: [cell, cell],
-                range: year,
-                yearLabel: {show: true, margin: 24, fontSize: 12, color: '#5f666e'},
-                monthLabel: {nameMap: 'cn', fontSize: 10, color: '#8a9099'},
-                dayLabel: {firstDay: 1, nameMap: 'cn', fontSize: 9, color: '#8a9099'},
-                itemStyle: {borderWidth: 1, borderColor: '#ffffff'}
-            };
-        }),
-        series: series
-    }, true);
-}
-
 function renderAll() {
     document.getElementById('sub').textContent = '数据文件 ' + FILE_NAMES.length + ' 个 · 记录 '
         + datetimeArray.length + ' 条 · 及格线 ' + passingData + ' · 优秀线 ' + targetData;
     renderKpis();
     renderAlerts();
-    renderRangeTabs();
-    renderDaily();
+    renderCalendar();
     renderMonth();
     renderHour();
-    renderCalendar();
 }
 
 function bootstrap() {
@@ -362,10 +260,6 @@ function bootstrap() {
         sortedMonthData();
         window.rencent30AveragesData = Object.values(calculateRecentAverage(monthlyData, 30));
         window.rencent90AveragesData = Object.values(calculateRecentAverage(monthlyData, 90));
-
-        dailySeries = buildDailySeries();
-        addRolling(dailySeries, 30);
-        addRolling(dailySeries, 90);
 
         renderAll();
     }).catch(function (error) {

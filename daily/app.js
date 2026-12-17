@@ -210,7 +210,12 @@ function renderCalendar() {
         series.push({type: 'heatmap', coordinateSystem: 'calendar', calendarIndex: i, data: getVirtualData(year)});
     });
     calendarYears.forEach(function (year, i) {
-        series.push(createScatterSeries(i, lunarData));
+        var marks = createScatterSeries(i, lunarData);
+        marks.label.rich.a.color = '#07c160';
+        marks.label.rich.b.color = '#d8000c';
+        marks.label.textBorderColor = '#ffffff';
+        marks.label.textBorderWidth = 2;
+        series.push(marks);
     });
 
     chart.setOption({
@@ -237,9 +242,10 @@ function renderCalendar() {
             left: 'center',
             bottom: 0,
             itemWidth: 12,
-            itemHeight: 120,
-            text: ['多（差）', '少（好）'],
-            inRange: {color: ['#e8f8ef', '#fef3c7', '#fcd34d', '#fb923c', '#dc2626']}
+            itemHeight: 110,
+            text: ['多', '少'],
+            textStyle: {color: '#8a9099', fontSize: 11},
+            inRange: {color: ['#eef4ff', '#b3d1fb', '#7fb0f7', '#3b82f6', '#1d4ed8']}
         },
         calendar: calendarYears.map(function (year, i) {
             return {
@@ -251,7 +257,7 @@ function renderCalendar() {
                 yearLabel: {show: true, margin: 24, fontSize: 12, color: '#5f666e'},
                 monthLabel: {nameMap: 'cn', fontSize: 10, color: '#8a9099'},
                 dayLabel: {firstDay: 1, nameMap: 'cn', fontSize: 9, color: '#8a9099'},
-                itemStyle: {color: '#f7f8fa', borderWidth: 1, borderColor: '#ffffff'},
+                itemStyle: {color: '#f5f6f8', borderWidth: 1, borderColor: '#ffffff'},
                 splitLine: {show: true, lineStyle: {color: '#e6e8eb', width: 1}}
             };
         }),

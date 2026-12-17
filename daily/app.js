@@ -130,10 +130,7 @@ function renderCalendar() {
         series.push({type: 'heatmap', coordinateSystem: 'calendar', calendarIndex: i, data: getVirtualData(year)});
     });
     calendarYears.forEach(function (year, i) {
-        var marks = createScatterSeries(i, lunarData);
-        marks.label.textBorderColor = '#ffffff';
-        marks.label.textBorderWidth = 2;
-        series.push(marks);
+        series.push(createScatterSeries(i, lunarData));
     });
 
     chart.setOption({

@@ -53,62 +53,142 @@ function prevOf(arr) {
     return arr[arr.length - 2];
 }
 
+// 期望值：日均 1/7 次（约 7 天 1 次），次数越低越好；48 小时内至多 1 次
+var EXPECTED_PER_DAY = 1 / 7;
+var EXPECTED_48H = 1;
+var HOURS_48 = 48;
+var EPS = 1e-9;
+
+function recordsBetween(start, end) {
+    return datetimeArray.filter(function (d) {
+        return d.isAfter(start) && !d.isAfter(end);
+    });
+}
+
+function hoursAfter(time, now) {
+    return Math.max(0, Math.ceil(time.diff(now, 'hours', true)));
+}
+
+// 最近 48 小时次数；超预期时，按“此后不再新增”估算回落时间
+function evaluate48h(now) {
+    var inWindow = recordsBetween(now.clone().subtract(HOURS_48, 'hours'), now);
+    var count = inWindow.length;
+    var next = null;
+    if (count > EXPECTED_48H) {
+        next = inWindow[count - EXPECTED_48H - 1].clone().add(HOURS_48, 'hours');
+    }
+    return {count: count, next: next, last: lastOf(datetimeArray)};
+}
+
+// 近 N 天日均：与期望值 1/7 比较；超期望时估算回落时间（按“此后不再新增”）
+function evaluateRolling(averages, days, now) {
+    var value = parseFloat(lastOf(averages));
+    var prev = parseFloat(prevOf(averages));
+    var inWindow = recordsBetween(now.clone().subtract(days, 'days'), now);
+    var allowed = Math.floor(days * EXPECTED_PER_DAY); // 30 天 ≤ 4 次，90 天 ≤ 12 次
+    var next = null;
+    if (inWindow.length > allowed) {
+        next = inWindow[inWindow.length - 1 - allowed].clone().add(days, 'days');
+    }
+    return {value: value, prev: prev, count: inWindow.length, allowed: allowed, next: next};
+}
+
+function badgeOf(kind, text) {
+    return '<span class="badge ' + kind + '">' + text + '</span>';
+}
+
+function nextRow(label, next, now, okText) {
+    if (next) {
+        return label + '：<b>' + next.format('YYYY-MM-DD HH:mm') + '</b>（' + hoursAfter(next, now) + ' 小时后）';
+    }
+    return label + '：<b>—</b>' + (okText ? '（' + okText + '）' : '');
+}
+
 function renderKpis() {
     var today = getTodayMont().format('YYYY-MM-DD');
+    var a30 = lastOf(window.rencent30AveragesData);
+    var a90 = lastOf(window.rencent90AveragesData);
     var items = [
         {label: '今日次数', value: daylyData[today] || 0, unit: '次'},
-        {label: '近 30 天日均', value: lastOf(window.rencent30AveragesData), unit: '次/天'},
-        {label: '近 90 天日均', value: lastOf(window.rencent90AveragesData), unit: '次/天'},
+        {label: '近 30 天日均', value: a30, unit: '次/天', cls: parseFloat(a30) <= EXPECTED_PER_DAY + EPS ? 'good' : 'bad'},
+        {label: '近 90 天日均', value: a90, unit: '次/天', cls: parseFloat(a90) <= EXPECTED_PER_DAY + EPS ? 'good' : 'bad'},
         {label: '累计记录', value: datetimeArray.length, unit: '条'},
         {label: '有记录天数', value: Object.keys(daylyData).length, unit: '天'}
     ];
     document.getElementById('kpis').innerHTML = items.map(function (it) {
         return '<div class="kpi"><div class="label">' + it.label + '</div>'
-            + '<div class="value">' + it.value + '<span class="unit">' + it.unit + '</span></div></div>';
+            + '<div class="value' + (it.cls ? ' ' + it.cls : '') + '">' + it.value
+            + '<span class="unit">' + it.unit + '</span></div></div>';
     }).join('');
-}
-
-function alertItems() {
-    var a30 = window.rencent30AveragesData;
-    var a90 = window.rencent90AveragesData;
-    return [
-        {title: '当前（48 小时）', value: null, next: getNextTimeNow(), note: '最近一次记录 + 48 小时'},
-        {title: '近 30 天日均', value: lastOf(a30), next: getNextTime(a30, 30), note: '按月锚定，原页面口径'},
-        {title: '近 90 天日均', value: lastOf(a90), next: getNextTime(a90, 90), note: '按月锚定，原页面口径'},
-        {title: '近 30 天同比', value: lastOf(a30), prev: prevOf(a30), next: getCompareNextTime(a30, 30), note: '与上一月对比'},
-        {title: '近 90 天同比', value: lastOf(a90), prev: prevOf(a90), next: getCompareNextTime(a90, 90), note: '与上一月对比'}
-    ];
 }
 
 function renderAlerts() {
     var now = moment();
-    document.getElementById('alerts').innerHTML = alertItems().map(function (it) {
-        var rows = [];
-        if (it.value !== null) {
-            rows.push('当前值：<b>' + it.value + '</b> 次/天');
-        }
-        if (it.prev !== undefined) {
-            rows.push('上期值：<b>' + it.prev + '</b> 次/天');
-        }
-        if (it.next) {
-            rows.push('预计恢复：<b>' + it.next.format('YYYY-MM-DD HH:mm') + '</b>（'
-                + it.next.diff(now, 'hours') + ' 小时后）');
-        } else {
-            rows.push('预计恢复：<b>—</b>');
-        }
-        rows.push(it.note);
+    var w48 = evaluate48h(now);
+    var e30 = evaluateRolling(window.rencent30AveragesData, 30, now);
+    var e90 = evaluateRolling(window.rencent90AveragesData, 90, now);
+    var expectedText = EXPECTED_PER_DAY.toFixed(2);
+    var cards = [];
 
+    // 1. 当前（48 小时）：次数越高越不好，48 小时期望至多 1 次
+    var hoursAgo = Math.max(0, Math.round(now.diff(w48.last, 'hours', true)));
+    var rows48 = [
+        '48 小时内次数：<b>' + w48.count + '</b> 次（期望 ≤ ' + EXPECTED_48H + ' 次）',
+        '最近一次：<b>' + w48.last.format('YYYY-MM-DD HH:mm') + '</b>（' + hoursAgo + ' 小时前）',
+        nextRow('预计回落至 ≤' + EXPECTED_48H + ' 次', w48.next, now, '当前符合预期')
+    ];
+    cards.push({
+        title: '当前（48 小时）',
+        rows: rows48,
+        badge: w48.count <= EXPECTED_48H
+            ? badgeOf('ok', '48 小时内 ' + w48.count + ' 次，符合预期')
+            : badgeOf('warn', '48 小时内 ' + w48.count + ' 次，超出 ' + (w48.count - EXPECTED_48H) + ' 次')
+    });
+
+    // 2/3. 近 30 / 90 天日均：与期望日均 1/7 比较，高于期望即预警
+    [{title: '近 30 天日均', e: e30, days: 30}, {title: '近 90 天日均', e: e90, days: 90}].forEach(function (item) {
+        var e = item.e;
+        var over = e.value > EXPECTED_PER_DAY + EPS;
+        cards.push({
+            title: item.title,
+            rows: [
+                '当前值：<b>' + e.value.toFixed(2) + '</b> 次/天',
+                '期望值：<b>' + expectedText + '</b> 次/天（日均 1/7）',
+                '近 ' + item.days + ' 天次数：<b>' + e.count + '</b> 次（期望 ≤ ' + e.allowed + ' 次）',
+                nextRow('预计回落至期望', e.next, now, '当前已达标')
+            ],
+            badge: over
+                ? badgeOf('warn', '高于期望值（约 ' + (e.value / EXPECTED_PER_DAY).toFixed(1) + ' 倍）')
+                : badgeOf('ok', '不高于期望值，达标')
+        });
+    });
+
+    // 4/5. 近 30 / 90 天同比：上升 = 变差，下降 = 改善
+    [{title: '近 30 天同比', e: e30}, {title: '近 90 天同比', e: e90}].forEach(function (item) {
+        var diff = Math.round((item.e.value - item.e.prev) * 100) / 100;
+        var sign = diff > 0 ? '+' : '';
         var badge;
-        if (it.value === null) {
-            badge = it.next ? '<span class="badge ok">48 小时内有预期</span>'
-                : '<span class="badge warn">已超过 48 小时无记录</span>';
+        if (diff > 0) {
+            badge = badgeOf('warn', '较上期上升，变差');
+        } else if (diff < 0) {
+            badge = badgeOf('ok', '较上期下降，改善');
         } else {
-            badge = parseFloat(it.value) >= passingData
-                ? '<span class="badge ok">达到及格线</span>'
-                : '<span class="badge warn">低于及格线</span>';
+            badge = badgeOf('flat', '与上期持平');
         }
+        cards.push({
+            title: item.title,
+            rows: [
+                '当前值：<b>' + item.e.value.toFixed(2) + '</b> 次/天',
+                '上期值：<b>' + item.e.prev.toFixed(2) + '</b> 次/天',
+                '变化：<b>' + sign + diff.toFixed(2) + '</b> 次/天'
+            ],
+            badge: badge
+        });
+    });
+
+    document.getElementById('alerts').innerHTML = cards.map(function (it) {
         return '<div class="alert"><div class="title">' + it.title + '</div>'
-            + '<div class="row">' + rows.join('<br>') + '</div>' + badge + '</div>';
+            + '<div class="row">' + it.rows.join('<br>') + '</div>' + it.badge + '</div>';
     }).join('');
 }
 
@@ -158,8 +238,8 @@ function renderCalendar() {
             bottom: 0,
             itemWidth: 12,
             itemHeight: 120,
-            text: ['多', '少'],
-            inRange: {color: ['#e8f8ef', '#b7ebcd', '#6fd39a', '#2fb56c', '#07a653']}
+            text: ['多（差）', '少（好）'],
+            inRange: {color: ['#e8f8ef', '#fef3c7', '#fcd34d', '#fb923c', '#dc2626']}
         },
         calendar: calendarYears.map(function (year, i) {
             return {
@@ -223,7 +303,8 @@ function renderHour() {
 
 function renderAll() {
     document.getElementById('sub').textContent = '数据文件 ' + FILE_NAMES.length + ' 个 · 记录 '
-        + datetimeArray.length + ' 条 · 及格线 ' + passingData + ' · 优秀线 ' + targetData;
+        + datetimeArray.length + ' 条 · 期望日均 1/7 ≈ ' + EXPECTED_PER_DAY.toFixed(2)
+        + ' 次/天 · 48 小时至多 ' + EXPECTED_48H + ' 次';
     renderKpis();
     renderAlerts();
     renderCalendar();

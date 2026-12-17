@@ -70,6 +70,10 @@
 
         .kpi .value { margin-top: 6px; font-size: 26px; font-weight: 600; }
 
+        .kpi .value.good { color: #06ad56; }
+
+        .kpi .value.bad { color: var(--red); }
+
         .kpi .unit { margin-left: 4px; color: var(--muted); font-size: 13px; font-weight: 400; }
 
         .alerts {
@@ -102,6 +106,8 @@
 
         .badge.warn { background: #fdecec; color: var(--red); }
 
+        .badge.flat { background: #eef0f2; color: #5f666e; }
+
         .chart { width: 100%; height: 380px; }
 
         .hint { margin: 8px 2px 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
@@ -129,13 +135,13 @@
     <section class="card">
         <div class="card-head"><h2>预警分析</h2></div>
         <div class="alerts" id="alerts"></div>
-        <p class="hint">恢复时间沿用 monitoring.js 的原公式：按记录序号回推后加 N 天；未触发时显示 —。及格线 0.5、优秀线 0.15 为原常量。</p>
+        <p class="hint">次数越低越好：期望日均 1/7 ≈ 0.14 次/天（30 天 ≤ 4 次、90 天 ≤ 12 次），48 小时内至多 1 次。高于期望即预警；“预计回落”按此后不再新增记录估算。</p>
     </section>
 
     <section class="card">
         <div class="card-head"><h2>每日次数</h2></div>
         <div class="chart" id="dailyChart"></div>
-        <p class="hint">按天统计（与 stat.html 一致）：每格为一天，颜色深浅为当天记录次数（0–4 次）；绿色数字为法定节假日与周末，红色数字为今天；悬停可查看当天明细。</p>
+        <p class="hint">按天统计（与 stat.html 一致）：每格为一天，颜色由浅绿到红表示当天记录次数 0–4 次，越红次数越多、越差；绿色数字为法定节假日与周末，红色数字为今天；悬停可查看当天明细。</p>
     </section>
 
     <section class="card">
@@ -158,6 +164,6 @@
 <script src="../eCharts/mine/js/dateEcharts.js"></script>
 <script src="../eCharts/mine/js/monthEcharts.js"></script>
 <script src="../eCharts/mine/js/monitoring.js"></script>
-<script src="app.js?v=20261217b"></script>
+<script src="app.js?v=20261217c"></script>
 </body>
 </html>

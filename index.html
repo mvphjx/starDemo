@@ -1,61 +1,353 @@
 <!DOCTYPE html>
-<html>
-<head lang="en">
+<html lang="zh-CN">
+<head>
     <meta charset="UTF-8">
-    <title></title>
-    <link rel="stylesheet" type="text/css" href="star/css/style.css">
-    <script type="text/javascript" class="library" src="https://cdn.bootcss.com/jquery/1.12.4/jquery.js"></script>
-    <script src="https://cdn.bootcss.com/vue/2.4.2/vue.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>starDemo · 前端示例集</title>
+    <style>
+        :root {
+            --bg: #f5f7fa;
+            --card: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --accent: #2563eb;
+            --accent-soft: #eff6ff;
+            --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
+        }
 
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        .wrap { max-width: 1200px; margin: 0 auto; padding: 32px 20px 48px; }
+
+        .hero {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .eyebrow {
+            margin: 0 0 6px;
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); line-height: 1.25; }
+
+        .subtitle { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+
+        .hero-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 13px; color: var(--muted); }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin: 24px 0 20px;
+        }
+
+        .search { flex: 1 1 240px; min-width: 200px; }
+
+        .search input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--card);
+            color: var(--text);
+            font: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .search input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .chip {
+            padding: 7px 12px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--card);
+            color: var(--muted);
+            font: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .chip:hover { border-color: #c7d2fe; color: var(--accent); }
+        .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--text);
+            font: inherit;
+            font-size: 13px;
+            line-height: 1.4;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn:hover { border-color: #c7d2fe; color: var(--accent); text-decoration: none; }
+        .btn:focus-visible, .chip:focus-visible, .search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .btn-primary { background: var(--accent-soft); border-color: #bfdbfe; color: var(--accent); }
+        .btn-primary:hover { background: #dbeafe; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            display: flex;
+            flex-direction: column;
+            padding: 18px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: var(--card);
+            box-shadow: var(--shadow);
+        }
+
+        .card-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+
+        .title-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+        .card h2 { margin: 0; font-size: 16px; line-height: 1.4; }
+
+        .badge {
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .desc { margin: 8px 0 0; color: var(--muted); font-size: 13px; min-height: 42px; }
+
+        .tag {
+            flex: none;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: var(--bg);
+            color: var(--muted);
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+        .preview { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border); }
+        .preview[hidden] { display: none; }
+
+        .preview-frame {
+            display: block;
+            width: 100%;
+            height: 420px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .empty { padding: 48px 0; text-align: center; color: var(--muted); }
+        .empty[hidden] { display: none; }
+
+        footer { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        @media (max-width: 640px) {
+            .wrap { padding: 24px 14px 36px; }
+            .toolbar { align-items: stretch; }
+            .btn { flex: 1 1 auto; }
+        }
+    </style>
 </head>
-
 <body>
-<div id="app">
-    <div v-for="page in pages" :key="page.id">
-        <a :href="page.url" target="_blank">{{ page.id }}</a><br>
-    </div>
-    <div v-for="page in pages" :key="page.id">
-        <iframe :src="page.url" title="页面预览" ></iframe>
-    </div>
+<div class="wrap">
+    <header class="hero">
+        <div>
+            <p class="eyebrow">Frontend Demos</p>
+            <h1>starDemo · 前端示例集</h1>
+            <p class="subtitle">零散的前端小示例：动画、图表、交互组件与模块化实践。可搜索、筛选，也可在卡片内直接预览。</p>
+        </div>
+        <div class="hero-meta">
+            <span id="demo-count"></span>
+            <a href="https://github.com/mvphjx/starDemo" target="_blank" rel="noopener">GitHub 仓库</a>
+        </div>
+    </header>
+
+    <section class="toolbar" aria-label="示例筛选">
+        <label class="search">
+            <span class="sr-only">搜索示例</span>
+            <input id="search" type="search" placeholder="搜索名称、说明或分类…" autocomplete="off">
+        </label>
+        <div class="filters" id="filters" role="group" aria-label="分类筛选"></div>
+        <button id="toggle-all" class="btn" type="button">展开全部预览</button>
+    </section>
+
+    <main id="grid" class="grid" aria-live="polite"></main>
+    <p id="empty" class="empty" hidden>没有匹配的示例，试试其他关键词。</p>
+
+    <footer>
+        共 <span id="footer-count"></span> 个示例 · 每个示例都是独立页面，建议用静态服务器打开（部分页面依赖 CDN 或 ES Module）。
+    </footer>
 </div>
-</body>
-<script type="text/javascript">
-    var pages = [{id:"eCharts",url:"eCharts/demo.html"}]
-    pages.push({id:"田字格",url:"canvas/田字格/index.html"});
-    pages.push({id:"star",url:"star/star.html"});
-    pages.push({id:"rose",url:"rose/rose.html"});
-    pages.push({id:"jdTab",url:"jdTab/tab.html"});
-    pages.push({id:"jQueryTab",url:"jQueryTab/tab.html"});
-    pages.push({id:"vueShooping",url:"shopping/index.html"});
-    pages.push({id:"search",url:"select/search_dialog.html"});
-    pages.push({id:"时间统计",url:"eCharts/mine/stat.html"});
-    pages.push({id:"微信步数",url:"steps/index.html"});
-    pages.push({id:"日记统计",url:"daily/index.html"});
-    pages.push({id:"luckysheet模块化",url:"luckysheet/index.html"});
-    new Vue({
-        el: '#app',
-        data: {
-            pages
-        }
-    });
-    $(function () {
 
-        $('iframe').bind("load", function () {
-            reSet(this);
-        });
+<script>
+    // 新增示例：在下面数组里追加一项即可，首页会自动分组、计数并支持搜索。
+    const pages = [
+        { id: 'eCharts', url: 'eCharts/demo.html', category: '图表与数据', desc: 'ECharts 基础图表与交互示例。' },
+        { id: '时间统计', url: 'eCharts/mine/stat.html', category: '图表与数据', desc: '基于 ECharts 的时间 / 电量统计页面。' },
+        { id: '微信步数', url: 'steps/index.html', category: '图表与数据', desc: '步数数据可视化页面。' },
+        { id: '日记统计', url: 'daily/index.html', category: '图表与数据', desc: '日记数据统计页面。' },
+        { id: '田字格', url: 'canvas/田字格/index.html', category: '动画与效果', desc: 'Canvas 绘制田字格背景。' },
+        { id: 'star', url: 'star/star.html', category: '动画与效果', desc: '纯 CSS 星星动画效果。' },
+        { id: 'rose', url: 'rose/rose.html', category: '动画与效果', desc: '纯 CSS 玫瑰花效果。' },
+        { id: 'jdTab', url: 'jdTab/tab.html', category: '交互与组件', desc: '京东风格的 Tab 切换。' },
+        { id: 'jQueryTab', url: 'jQueryTab/tab.html', category: '交互与组件', desc: 'jQuery 实现的 Tab 切换。' },
+        { id: 'search', url: 'select/search_dialog.html', category: '交互与组件', desc: '下拉选择与搜索弹窗。' },
+        { id: 'vueShooping', url: 'shopping/index.html', category: 'Vue 与表格', desc: 'Vue 2 购物车示例。' },
+        { id: 'luckysheet模块化', url: 'luckysheet/index.html', category: 'Vue 与表格', desc: 'ES Module 方式集成 Luckysheet，无需 link / script 标签。', isNew: true }
+    ]
 
-        function reSet(_this) {
-            //设置iframe大小
-            var height = $(_this).contents().find("body").outerHeight(true) + 10;
-            var width = $(_this).contents().find("body").outerWidth(true) + 10;
+    const grid = document.getElementById('grid')
+    const searchInput = document.getElementById('search')
+    const filters = document.getElementById('filters')
+    const toggleAll = document.getElementById('toggle-all')
+    const empty = document.getElementById('empty')
+    const demoCount = document.getElementById('demo-count')
+    const footerCount = document.getElementById('footer-count')
+    const openPreviews = new Set()
+    const categories = ['全部'].concat(Array.from(new Set(pages.map(p => p.category))))
+    let activeCategory = '全部'
 
-            var height2 = $(_this).contents().find("body")[0].scrollHeight;
-            var width2 = $(_this).contents().find("body")[0].scrollWidth;
+    const escapeHtml = (value) => String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
 
-            $(_this).height(height > height2 ? height : height2);
-            $(_this).width(height > width2 ? height : width2);
+    function visiblePages() {
+        const keyword = searchInput.value.trim().toLowerCase()
+        return pages.filter(page => {
+            const inCategory = activeCategory === '全部' || page.category === activeCategory
+            const text = [page.id, page.desc, page.category, page.url].join(' ').toLowerCase()
+            return inCategory && (!keyword || text.includes(keyword))
+        })
+    }
 
-        }
-    });
+    function renderFilters() {
+        filters.innerHTML = categories.map(category =>
+            `<button class="chip${category === activeCategory ? ' active' : ''}" type="button" data-category="${escapeHtml(category)}" aria-pressed="${category === activeCategory}">${escapeHtml(category)}</button>`
+        ).join('')
+        filters.querySelectorAll('.chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                activeCategory = chip.dataset.category
+                render()
+            })
+        })
+    }
+
+    function render() {
+        const list = visiblePages()
+        const count = `${list.length} / ${pages.length} 个示例`
+
+        grid.innerHTML = list.map(page => {
+            const isOpen = openPreviews.has(page.id)
+            const frame = isOpen
+                ? `<iframe class="preview-frame" src="${escapeHtml(page.url)}" title="${escapeHtml(page.id)} 预览" loading="lazy"></iframe>`
+                : ''
+            return `<article class="card" data-id="${escapeHtml(page.id)}">
+                <div class="card-head">
+                    <div>
+                        <div class="title-line">
+                            <h2>${escapeHtml(page.id)}</h2>
+                            ${page.isNew ? '<span class="badge">NEW</span>' : ''}
+                        </div>
+                        <p class="desc">${escapeHtml(page.desc)}</p>
+                    </div>
+                    <span class="tag">${escapeHtml(page.category)}</span>
+                </div>
+                <div class="card-actions">
+                    <a class="btn btn-primary" href="${escapeHtml(page.url)}" target="_blank" rel="noopener">新窗口打开</a>
+                    <button class="btn preview-btn" type="button" data-id="${escapeHtml(page.id)}" aria-expanded="${isOpen}">${isOpen ? '收起预览' : '预览'}</button>
+                </div>
+                <div class="preview" ${isOpen ? '' : 'hidden'}>${frame}</div>
+            </article>`
+        }).join('')
+
+        empty.hidden = list.length > 0
+        demoCount.textContent = count
+        footerCount.textContent = pages.length
+
+        grid.querySelectorAll('.preview-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                const id = button.dataset.id
+                if (openPreviews.has(id)) openPreviews.delete(id)
+                else openPreviews.add(id)
+                render()
+            })
+        })
+
+        const allOpen = list.length > 0 && list.every(page => openPreviews.has(page.id))
+        toggleAll.textContent = allOpen ? '收起全部预览' : '展开全部预览'
+        toggleAll.setAttribute('aria-pressed', String(allOpen))
+    }
+
+    searchInput.addEventListener('input', render)
+    toggleAll.addEventListener('click', () => {
+        const list = visiblePages()
+        const allOpen = list.length > 0 && list.every(page => openPreviews.has(page.id))
+        list.forEach(page => allOpen ? openPreviews.delete(page.id) : openPreviews.add(page.id))
+        render()
+    })
+
+    renderFilters()
+    render()
 </script>
+</body>
 </html>

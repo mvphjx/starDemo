@@ -1,7 +1,7 @@
 # starDemo
 
 前端零散示例集合：大多是单个 HTML 文件，双击即可打开；部分依赖 CDN，需要联网。
-`index.html` 是聚合入口，会列出下方示例并用 iframe 预览。
+`index.html` 是聚合入口：卡片式目录，支持按名称/说明搜索、按分类筛选，点击「预览」才加载对应 iframe。
 
 ## 运行
 
@@ -17,7 +17,7 @@ python -m http.server 8000
 
 ### 入口与基础
 
-- [index.html](index.html) —— 示例聚合入口（Vue 渲染列表 + iframe 预览）
+- [index.html](index.html) —— 示例聚合入口（卡片目录 + 搜索/分类筛选 + 按需 iframe 预览）
 - [css/](css/) —— CSS 布局、表格、fullpage 等（含 [css.md](css/css.md) 笔记）
 - [colorpicker/](colorpicker/) —— 颜色选择器
 - [canvas/](canvas/) —— canvas 画板、田字格、fabric.js / drawingboard 第三方示例
@@ -68,5 +68,9 @@ python -m http.server 8000
 ## 新增示例
 
 1. 新建目录，例如 `foo/index.html`。
-2. 在 `index.html` 的 `pages` 数组里追加：`pages.push({id: "foo", url: "foo/index.html"});`
+2. 在 `index.html` 的 `pages` 数组里追加一项：
+   ```js
+   { id: 'foo', url: 'foo/index.html', category: '交互与组件', desc: '一句话说明这个示例做什么。' }
+   ```
+   `category` 会自动出现在筛选栏，`desc` 会参与搜索；首页会自动更新计数。
 3. 提交前确认页面在当前目录的相对路径下能正常打开（CDN 依赖请写明来源）。

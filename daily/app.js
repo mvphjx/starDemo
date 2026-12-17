@@ -53,11 +53,24 @@ function prevOf(arr) {
     return arr[arr.length - 2];
 }
 
-// 期望值：日均 1/7 次（约 7 天 1 次），次数越低越好；48 小时内至多 1 次
+// 期望值：日均 1/7 次（约 7 天 1 次）；合格值：日均 0.5 次
+// 次数越低越好；48 小时内至多 1 次
 var EXPECTED_PER_DAY = 1 / 7;
+var PASSING_PER_DAY = 0.5;
 var EXPECTED_48H = 1;
 var HOURS_48 = 48;
 var EPS = 1e-9;
+
+// 分级：≤期望为达标(good)，≤合格为偏高(mid)，>合格为预警(bad)
+function gradeOf(value) {
+    if (value > PASSING_PER_DAY + EPS) {
+        return 'bad';
+    }
+    if (value > EXPECTED_PER_DAY + EPS) {
+        return 'mid';
+    }
+    return 'good';
+}
 
 function recordsBetween(start, end) {
     return datetimeArray.filter(function (d) {
@@ -80,17 +93,28 @@ function evaluate48h(now) {
     return {count: count, next: next, last: lastOf(datetimeArray)};
 }
 
-// 近 N 天日均：与期望值 1/7 比较；超期望时估算回落时间（按“此后不再新增”）
+// 近 N 天日均：期望 1/7、合格 0.5 两档；超档时估算回落时间（按“此后不再新增”）
 function evaluateRolling(averages, days, now) {
     var value = parseFloat(lastOf(averages));
     var prev = parseFloat(prevOf(averages));
     var inWindow = recordsBetween(now.clone().subtract(days, 'days'), now);
-    var allowed = Math.floor(days * EXPECTED_PER_DAY); // 30 天 ≤ 4 次，90 天 ≤ 12 次
+    var count = inWindow.length;
+    var allowed = Math.floor(days * EXPECTED_PER_DAY);       // 期望上限：30 天 ≤ 4 次，90 天 ≤ 12 次
+    var allowedPassing = Math.floor(days * PASSING_PER_DAY); // 合格上限：30 天 ≤ 15 次，90 天 ≤ 45 次
     var next = null;
-    if (inWindow.length > allowed) {
-        next = inWindow[inWindow.length - 1 - allowed].clone().add(days, 'days');
+    var nextTarget = null;
+    if (count > allowedPassing) {
+        next = inWindow[count - allowedPassing - 1].clone().add(days, 'days');
+        nextTarget = '合格值';
+    } else if (count > allowed) {
+        next = inWindow[count - allowed - 1].clone().add(days, 'days');
+        nextTarget = '期望值';
     }
-    return {value: value, prev: prev, count: inWindow.length, allowed: allowed, next: next};
+    return {
+        value: value, prev: prev, count: count,
+        allowed: allowed, allowedPassing: allowedPassing,
+        next: next, nextTarget: nextTarget
+    };
 }
 
 function badgeOf(kind, text) {
@@ -110,8 +134,8 @@ function renderKpis() {
     var a90 = lastOf(window.rencent90AveragesData);
     var items = [
         {label: '今日次数', value: daylyData[today] || 0, unit: '次'},
-        {label: '近 30 天日均', value: a30, unit: '次/天', cls: parseFloat(a30) <= EXPECTED_PER_DAY + EPS ? 'good' : 'bad'},
-        {label: '近 90 天日均', value: a90, unit: '次/天', cls: parseFloat(a90) <= EXPECTED_PER_DAY + EPS ? 'good' : 'bad'},
+        {label: '近 30 天日均', value: a30, unit: '次/天', cls: gradeOf(parseFloat(a30))},
+        {label: '近 90 天日均', value: a90, unit: '次/天', cls: gradeOf(parseFloat(a90))},
         {label: '累计记录', value: datetimeArray.length, unit: '条'},
         {label: '有记录天数', value: Object.keys(daylyData).length, unit: '天'}
     ];
@@ -128,6 +152,7 @@ function renderAlerts() {
     var e30 = evaluateRolling(window.rencent30AveragesData, 30, now);
     var e90 = evaluateRolling(window.rencent90AveragesData, 90, now);
     var expectedText = EXPECTED_PER_DAY.toFixed(2);
+    var passingText = PASSING_PER_DAY.toFixed(2);
     var cards = [];
 
     // 1. 当前（48 小时）：次数越高越不好，48 小时期望至多 1 次
@@ -145,21 +170,28 @@ function renderAlerts() {
             : badgeOf('warn', '48 小时内 ' + w48.count + ' 次，超出 ' + (w48.count - EXPECTED_48H) + ' 次')
     });
 
-    // 2/3. 近 30 / 90 天日均：与期望日均 1/7 比较，高于期望即预警
+    // 2/3. 近 30 / 90 天日均：期望 1/7、合格 0.5 两档；高于合格值预警
     [{title: '近 30 天日均', e: e30, days: 30}, {title: '近 90 天日均', e: e90, days: 90}].forEach(function (item) {
         var e = item.e;
-        var over = e.value > EXPECTED_PER_DAY + EPS;
+        var grade = gradeOf(e.value);
+        var badge;
+        if (grade === 'bad') {
+            badge = badgeOf('warn', '高于合格值（' + passingText + ' 次/天）');
+        } else if (grade === 'mid') {
+            badge = badgeOf('mid', '合格，但高于期望（约 ' + (e.value / EXPECTED_PER_DAY).toFixed(1) + ' 倍）');
+        } else {
+            badge = badgeOf('ok', '不高于期望值，达标');
+        }
         cards.push({
             title: item.title,
             rows: [
                 '当前值：<b>' + e.value.toFixed(2) + '</b> 次/天',
                 '期望值：<b>' + expectedText + '</b> 次/天（日均 1/7）',
-                '近 ' + item.days + ' 天次数：<b>' + e.count + '</b> 次（期望 ≤ ' + e.allowed + ' 次）',
-                nextRow('预计回落至期望', e.next, now, '当前已达标')
+                '合格值：<b>' + passingText + '</b> 次/天',
+                '近 ' + item.days + ' 天次数：<b>' + e.count + '</b> 次（期望 ≤ ' + e.allowed + ' / 合格 ≤ ' + e.allowedPassing + ' 次）',
+                nextRow('预计回落至' + (e.nextTarget || '期望值'), e.next, now, '当前符合期望值')
             ],
-            badge: over
-                ? badgeOf('warn', '高于期望值（约 ' + (e.value / EXPECTED_PER_DAY).toFixed(1) + ' 倍）')
-                : badgeOf('ok', '不高于期望值，达标')
+            badge: badge
         });
     });
 
@@ -310,6 +342,7 @@ function renderHour() {
 function renderAll() {
     document.getElementById('sub').textContent = '数据文件 ' + FILE_NAMES.length + ' 个 · 记录 '
         + datetimeArray.length + ' 条 · 期望日均 1/7 ≈ ' + EXPECTED_PER_DAY.toFixed(2)
+        + ' 次/天 · 合格值 ' + PASSING_PER_DAY.toFixed(2)
         + ' 次/天 · 48 小时至多 ' + EXPECTED_48H + ' 次';
     renderKpis();
     renderAlerts();

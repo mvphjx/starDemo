@@ -72,6 +72,8 @@
 
         .kpi .value.good { color: #06ad56; }
 
+        .kpi .value.mid { color: #d48806; }
+
         .kpi .value.bad { color: var(--red); }
 
         .kpi .unit { margin-left: 4px; color: var(--muted); font-size: 13px; font-weight: 400; }
@@ -106,6 +108,8 @@
 
         .badge.warn { background: #fdecec; color: var(--red); }
 
+        .badge.mid { background: #fff7e6; color: #d48806; }
+
         .badge.flat { background: #eef0f2; color: #5f666e; }
 
         .chart { width: 100%; height: 380px; }
@@ -135,7 +139,7 @@
     <section class="card">
         <div class="card-head"><h2>预警分析</h2></div>
         <div class="alerts" id="alerts"></div>
-        <p class="hint">次数越低越好：期望日均 1/7 ≈ 0.14 次/天（30 天 ≤ 4 次、90 天 ≤ 12 次），48 小时内至多 1 次。高于期望即预警；“预计回落”按此后不再新增记录估算。</p>
+        <p class="hint">次数越低越好：期望值 0.14 次/天（日均 1/7），合格值 0.50 次/天（30 天期望 ≤ 4 / 合格 ≤ 15 次，90 天期望 ≤ 12 / 合格 ≤ 45 次），48 小时内至多 1 次。高于合格值标红预警，介于期望与合格之间标黄（合格但偏高）。“预计回落”按此后不再新增记录估算。</p>
     </section>
 
     <section class="card">
@@ -164,6 +168,6 @@
 <script src="../eCharts/mine/js/dateEcharts.js"></script>
 <script src="../eCharts/mine/js/monthEcharts.js"></script>
 <script src="../eCharts/mine/js/monitoring.js"></script>
-<script src="app.js?v=20261217d"></script>
+<script src="app.js?v=20261217e"></script>
 </body>
 </html>
